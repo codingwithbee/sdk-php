@@ -1,0 +1,7 @@
+/vendor/
+/.composer/
+/.composer-setup.php
+/.phpunit.cache/
+/.phpunit.result.cache
+/tests/.tmp/
+composer.lock
