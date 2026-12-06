@@ -7,7 +7,7 @@ namespace CodingWithBee\Bee\Transport;
 use CodingWithBee\Bee\Exception\CliException;
 
 /**
- * Runs `bee-gui` without a shell, streams stdout lines when requested and
+ * Runs `bee-cli` without a shell, streams stdout lines when requested and
  * applies a wall-clock timeout.
  *
  * @internal
@@ -47,7 +47,7 @@ final class CliProcess
         ?callable $onLine,
     ): array {
         if ($command === []) {
-            throw new CliException('The bee-gui command is empty.', 1, 'invalid_command');
+            throw new CliException('The bee-cli command is empty.', 1, 'invalid_command');
         }
 
         $descriptors = [
@@ -154,7 +154,7 @@ final class CliProcess
 
                     throw new CliException(
                         sprintf(
-                            'bee-gui did not finish within %.1f seconds.',
+                            'bee-cli did not finish within %.1f seconds.',
                             $timeoutSeconds,
                         ),
                         124,

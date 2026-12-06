@@ -42,7 +42,7 @@ final class MessageResult
     }
 
     /**
-     * Build a result from the events emitted by `bee-gui --prompt --json`.
+     * Build a result from the events emitted by `bee-cli --prompt --json`.
      *
      * @param list<StreamEvent> $events
      */

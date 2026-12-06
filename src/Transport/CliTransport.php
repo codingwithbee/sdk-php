@@ -18,16 +18,16 @@ use CodingWithBee\Bee\Internal\Arr;
 use CodingWithBee\Bee\Internal\Json;
 
 /**
- * Backend implemented by invoking the `bee-gui` executable.
+ * Backend implemented by invoking the `bee-cli` executable.
  */
 final class CliTransport implements Transport
 {
     public function __construct(
-        private readonly string $command = 'bee-gui',
+        private readonly string $command = 'bee-cli',
         private readonly float $timeoutSeconds = 600.0,
     ) {
         if (trim($this->command) === '') {
-            throw new \InvalidArgumentException('The bee-gui command must not be empty.');
+            throw new \InvalidArgumentException('The bee-cli command must not be empty.');
         }
     }
 
@@ -299,7 +299,7 @@ final class CliTransport implements Transport
 
                     if ($payload === null) {
                         throw new CliException(
-                            'bee-gui emitted a line that is not valid JSON.',
+                            'bee-cli emitted a line that is not valid JSON.',
                             1,
                             'invalid_output',
                             $command,
@@ -658,7 +658,7 @@ final class CliTransport implements Transport
 
             if ($payload === null) {
                 throw new CliException(
-                    'bee-gui emitted a line that is not valid JSON.',
+                    'bee-cli emitted a line that is not valid JSON.',
                     1,
                     'invalid_output',
                     $command,
@@ -701,7 +701,7 @@ final class CliTransport implements Transport
 
         if ($message === '') {
             $message = sprintf(
-                'bee-gui failed with exit code %d while running %s.',
+                'bee-cli failed with exit code %d while running %s.',
                 $result['exit_code'],
                 $operation,
             );
@@ -728,7 +728,7 @@ final class CliTransport implements Transport
         ?\Throwable $previous = null,
     ): CliException {
         return new CliException(
-            sprintf('Unexpected output from bee-gui while running %s.', $operation),
+            sprintf('Unexpected output from bee-cli while running %s.', $operation),
             1,
             'invalid_output',
             $command,

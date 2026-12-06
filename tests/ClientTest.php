@@ -23,7 +23,7 @@ final class ClientTest extends TestCase
         self::assertSame($client, $client->useApi('http://127.0.0.1:8787'));
         self::assertSame('api', $client->backend());
 
-        self::assertSame($client, $client->useCli('bee-gui'));
+        self::assertSame($client, $client->useCli('bee-cli'));
         self::assertSame('cli', $client->backend());
     }
 

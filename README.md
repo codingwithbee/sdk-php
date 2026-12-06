@@ -19,13 +19,13 @@ echo $info->agentVersion;     // e.g. 0.2.0
 - Package: `codingwithbee/bee-sdk`
 - Namespace: `CodingWithBee\Bee`
 - PHP: 8.2+ (`strict_types=1`, PSR-4)
-- Backends: local CLI (`bee-gui`) and REST API (`/v1`)
+- Backends: local CLI (`bee-cli`) and REST API (`/v1`)
 
 ## Requirements
 
 - PHP 8.2 or newer with `ext-curl` and `ext-json`.
-- **CLI mode:** the `bee-gui` executable on `PATH` (or an absolute path passed to
-  `useCli()`). It is installed by the Bee CLI release (`bee-gui`).
+- **CLI mode:** the `bee-cli` executable on `PATH` (or an absolute path passed to
+  `useCli()`). It is installed by the Bee CLI release (`bee-cli`).
 - **API mode:** a running Bee API, by default `http://127.0.0.1:8787`. The API is
   a local single-user server with **no authentication**; keep it on loopback.
 
@@ -41,8 +41,8 @@ A client talks to exactly one backend at a time. Switching resets the
 transport and returns the same client for chaining.
 
 ```php
-$bee = (new Client())->useCli();                 // bee-gui
-$bee = (new Client())->useCli('/opt/bee-gui');   // custom executable
+$bee = (new Client())->useCli();                 // bee-cli
+$bee = (new Client())->useCli('/opt/bee-cli');   // custom executable
 $bee = (new Client())->useApi();                 // http://127.0.0.1:8787
 $bee = (new Client())->useApi('http://127.0.0.1:9000');
 
@@ -186,13 +186,13 @@ SDK never downloads or replaces binaries itself.
 
 Expected payloads:
 
-CLI `bee-gui --check-update --json`:
+CLI `bee-cli --check-update --json`:
 
 ```json
-{"type":"update_check","available":true,"frontend":"bee-cli","name":"CLI","current_version":"0.5.0","latest_version":"0.6.0","current_agent_version":"0.2.0","latest_agent_version":"0.2.0","download_url":"https://codewithbee.com/dist/linux/CLI/bee-gui"}
+{"type":"update_check","available":true,"frontend":"bee-cli","name":"CLI","current_version":"0.5.0","latest_version":"0.6.0","current_agent_version":"0.2.0","latest_agent_version":"0.2.0","download_url":"https://codewithbee.com/dist/linux/CLI/bee-cli"}
 ```
 
-CLI `bee-gui --update --json` (also accepts NDJSON progress lines before the
+CLI `bee-cli --update --json` (also accepts NDJSON progress lines before the
 final object):
 
 ```json
@@ -243,7 +243,7 @@ expires.
 
 | Operation | CLI | API |
 | --- | --- | --- |
-| `version` | `bee-gui --version` (text or JSON) | `GET /v1/version` |
+| `version` | `bee-cli --version` (text or JSON) | `GET /v1/version` |
 | `listTools` | `--list-tools --json` | `GET /v1/tools` |
 | `listWorkspaces` | `--list-workspaces --json` | `GET /v1/workspaces` |
 | `createWorkspace` | `--create-workspace <dir0> --name <name> --directory <dirN> --json` | `POST /v1/workspaces` `{name, path, directories}` |
@@ -270,7 +270,7 @@ $ find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
 
 The test suite runs entirely locally:
 
-- a fake `bee-gui` script records argv and returns scripted JSON/NDJSON;
+- a fake `bee-cli` script records argv and returns scripted JSON/NDJSON;
 - a PHP built-in HTTP server implements the `/v1` fixtures and records requests;
 - both backends, DTO parsing, parameters, streaming, errors and updates are
   covered.

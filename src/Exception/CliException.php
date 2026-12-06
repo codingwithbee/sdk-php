@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee\Exception;
 
 /**
- * A failure while running the `bee-gui` command.
+ * A failure while running the `bee-cli` command.
  */
 final class CliException extends BeeException
 {

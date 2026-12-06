@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee\Tests\Support;
 
 /**
- * Creates per-test scenarios for the fake `bee-gui` executable and exposes the
+ * Creates per-test scenarios for the fake `bee-cli` executable and exposes the
  * invocations it recorded.
  */
 final class FakeCli
