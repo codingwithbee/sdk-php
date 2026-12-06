@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 /**
- * Fake `bee-gui` used by the PHPUnit suite.
+ * Fake `bee-cli` used by the PHPUnit suite.
  *
  * The scenario file is selected with BEE_FAKE_CLI_SCENARIO. It maps an
  * operation name (version, list-tools, ...) to:

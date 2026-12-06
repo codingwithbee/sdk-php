@@ -21,7 +21,7 @@ final class DtoTest extends TestCase
 {
     public function testVersionInfoParsesCliText(): void
     {
-        $info = VersionInfo::fromCli("bee-gui 0.5.0 (agent 0.2.0)\n");
+        $info = VersionInfo::fromCli("bee-cli 0.5.0 (agent 0.2.0)\n");
 
         self::assertSame('bee-cli', $info->frontend);
         self::assertSame('0.5.0', $info->version);
@@ -351,7 +351,7 @@ final class DtoTest extends TestCase
             'The run failed.',
             2,
             'run_failed',
-            ['bee-gui', '--prompt', 'hello world', '--json'],
+            ['bee-cli', '--prompt', 'hello world', '--json'],
             'stderr text',
             'stdout text',
         );
@@ -361,7 +361,7 @@ final class DtoTest extends TestCase
         self::assertSame('run_failed', $exception->errorCode);
         self::assertSame('stderr text', $exception->stderr);
         self::assertSame('stdout text', $exception->stdout);
-        self::assertSame(['bee-gui', '--prompt', 'hello world', '--json'], $exception->command);
-        self::assertSame('bee-gui --prompt "hello world" --json', $exception->commandLine());
+        self::assertSame(['bee-cli', '--prompt', 'hello world', '--json'], $exception->command);
+        self::assertSame('bee-cli --prompt "hello world" --json', $exception->commandLine());
     }
 }

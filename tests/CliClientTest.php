@@ -15,7 +15,7 @@ final class CliClientTest extends CliTestCase
     public function testVersionParsesCliText(): void
     {
         FakeCli::scenario([
-            'version' => ['stdout' => "bee-gui 0.5.0 (agent 0.2.0)\n"],
+            'version' => ['stdout' => "bee-cli 0.5.0 (agent 0.2.0)\n"],
         ]);
 
         $info = $this->client->version();
@@ -504,7 +504,7 @@ final class CliClientTest extends CliTestCase
                     'latest_version' => '0.6.0',
                     'current_agent_version' => '0.2.0',
                     'latest_agent_version' => '0.2.0',
-                    'download_url' => 'https://codewithbee.com/dist/linux/CLI/bee-gui',
+                    'download_url' => 'https://codewithbee.com/dist/linux/CLI/bee-cli',
                 ], JSON_THROW_ON_ERROR),
             ],
         ]);
@@ -516,7 +516,7 @@ final class CliClientTest extends CliTestCase
         self::assertSame('0.5.0', $info->currentVersion);
         self::assertSame('0.6.0', $info->latestVersion);
         self::assertSame(
-            'https://codewithbee.com/dist/linux/CLI/bee-gui',
+            'https://codewithbee.com/dist/linux/CLI/bee-cli',
             $info->downloadUrl,
         );
         self::assertSame(['--check-update', '--json'], FakeCli::lastArgs());
@@ -528,7 +528,7 @@ final class CliClientTest extends CliTestCase
             'check-update' => [
                 'stdout' => '{"type":"update_check","frontend":"bee-cli","latest_version":"0.6.0","latest_agent_version":"0.3.0"}',
             ],
-            'version' => ['stdout' => "bee-gui 0.5.0 (agent 0.2.0)\n"],
+            'version' => ['stdout' => "bee-cli 0.5.0 (agent 0.2.0)\n"],
         ]);
 
         $info = $this->client->checkUpdate();
@@ -595,7 +595,7 @@ final class CliClientTest extends CliTestCase
     {
         FakeCli::scenario([
             'version' => [
-                'stdout' => "bee-gui 0.5.0 (agent 0.2.0)\n",
+                'stdout' => "bee-cli 0.5.0 (agent 0.2.0)\n",
                 'delay_ms' => 1000,
             ],
         ]);

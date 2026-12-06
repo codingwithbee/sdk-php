@@ -36,9 +36,9 @@ final class VersionInfo
     }
 
     /**
-     * Parse `bee-gui --version` output.
+     * Parse `bee-cli --version` output.
      *
-     * The reference CLI prints `bee-gui 0.5.0 (agent 0.2.0)`. JSON is accepted
+     * The reference CLI prints `bee-cli 0.5.0 (agent 0.2.0)`. JSON is accepted
      * too so newer builds can adopt machine-readable output without breaking
      * the SDK.
      */
@@ -51,7 +51,7 @@ final class VersionInfo
             return self::fromCliArray($data);
         }
 
-        if (preg_match('/bee-gui\s+(\S+)\s+\(agent\s+([^)]+)\)/i', $trimmed, $matches) === 1) {
+        if (preg_match('/bee-cli\s+(\S+)\s+\(agent\s+([^)]+)\)/i', $trimmed, $matches) === 1) {
             return new self(
                 frontend: 'bee-cli',
                 version: trim($matches[1]),
@@ -61,8 +61,8 @@ final class VersionInfo
         }
 
         throw new \InvalidArgumentException(
-            'Could not parse the version output of bee-gui. Expected '
-            . '"bee-gui <version> (agent <version>)".',
+            'Could not parse the version output of bee-cli. Expected '
+            . '"bee-cli <version> (agent <version>)".',
         );
     }
 

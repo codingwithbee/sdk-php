@@ -19,7 +19,7 @@ use CodingWithBee\Bee\Transport\Transport;
  * Official PHP client for the Bee agent.
  *
  * One client talks to exactly one backend at a time. CLI mode (the default)
- * delegates to `bee-gui`; API mode speaks the `/v1` REST API. Call `useCli()`
+ * delegates to `bee-cli`; API mode speaks the `/v1` REST API. Call `useCli()`
  * or `useApi()` at any time to switch; switching resets the transport.
  */
 final class Client
@@ -32,9 +32,9 @@ final class Client
     }
 
     /**
-     * Use the local `bee-gui` executable.
+     * Use the local `bee-cli` executable.
      */
-    public function useCli(string $command = 'bee-gui'): self
+    public function useCli(string $command = 'bee-cli'): self
     {
         $this->transport = new CliTransport($command);
 
