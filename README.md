@@ -12,7 +12,7 @@ use CodingWithBee\Bee\Client;
 $bee = new Client();          // CLI mode by default
 $info = $bee->version();
 
-echo $info->version;          // e.g. 0.5.0
+echo $info->version;          // e.g. 0.8.0
 echo $info->agentVersion;     // e.g. 0.2.0
 ```
 
@@ -96,6 +96,10 @@ Chats are never created implicitly. `createChat()` is the explicit step, and
 | `streamMessage(string $chatId, string $prompt, callable $onEvent)` | `void` | Invokes `$onEvent` per `bee.stream` v1 event |
 | `checkUpdate()` | `UpdateInfo` | Normalized availability for the selected backend |
 | `update(?callable $onProgress = null)` | `UpdateResult` | Installs the update through the selected backend |
+| `importConversation(string $chatId, string $content, string $format = 'auto')` | `ConversationImportResult` | Appends an export; CLI mode uses a temporary file |
+| `usage()` | `UsageSummary` | Shared token/cost ledger with input/output totals |
+| `setCompactionModel(string $provider, string $model)` | `CompactionModel` | Dedicated compaction provider/model |
+| `resetCompactionModel()` | `CompactionModel` | Use the active conversation model for compaction |
 
 ## DTOs
 
@@ -110,6 +114,11 @@ Chats are never created implicitly. `createChat()` is the explicit step, and
 | `UpdateInfo` | `available`, `frontend`, `currentVersion`, `latestVersion`, `currentAgentVersion`, `latestAgentVersion`, `downloadUrl` |
 | `UpdateProgress` | `phase` (`downloading`/`installing`), `received`, `total` |
 | `UpdateResult` | `updated`, `restartRequired`, `version`, `message` |
+| `ConversationImportResult` | `chatId`, `format`, `imported`, `skipped` |
+| `CompactionModel` | `provider`, `model` |
+| `UsageModel` | `tokens`, `cost`, `inputTokens`, `outputTokens`, `cachedInputTokens` |
+| `UsageDay` | `date`, totals, `models` (`array<string, UsageModel>`) |
+| `UsageSummary` | `tokens`, `cost`, `inputTokens`, `outputTokens`, `cachedInputTokens`, `models`, `days` |
 
 CLI mode does not expose a workspace id; `Workspace::$id` falls back to the
 workspace name, which is also accepted by `deleteWorkspace()`. `Chat::$workspaceId`
@@ -189,14 +198,14 @@ Expected payloads:
 CLI `bee-cli --check-update --json`:
 
 ```json
-{"type":"update_check","available":true,"frontend":"bee-cli","name":"CLI","current_version":"0.5.0","latest_version":"0.6.0","current_agent_version":"0.2.0","latest_agent_version":"0.2.0","download_url":"https://codewithbee.com/dist/linux/CLI/bee-cli"}
+{"type":"update_check","available":true,"frontend":"bee-cli","name":"CLI","current_version":"0.8.0","latest_version":"0.9.0","current_agent_version":"0.7.1","latest_agent_version":"0.7.1","download_url":"https://codewithbee.com/dist/linux/CLI/bee-cli"}
 ```
 
 CLI `bee-cli --update --json` (also accepts NDJSON progress lines before the
 final object):
 
 ```json
-{"type":"update","updated":true,"restart_required":false,"version":"0.6.0","message":""}
+{"type":"update","updated":true,"restart_required":false,"version":"0.9.0","message":""}
 ```
 
 API `GET /v1/update` and `POST /v1/update` return the same normalized fields
@@ -254,6 +263,10 @@ expires.
 | `deleteChat` | `--delete-chat <id> --json` | `DELETE /v1/chats/{id}` |
 | `sendMessage` | `--prompt <text> --chat <id> --json` + options | `POST /v1/chats/{id}/messages` |
 | `streamMessage` | same with NDJSON `bee.stream` output | `POST /v1/chats/{id}/messages/stream` |
+| `importConversation` | `--import-conversation <temp file> --chat ... --conversation-format ... --json` | `POST /v1/chats/{id}/import` |
+| `usage` | `--usage --json` | `GET /v1/usage` |
+| `setCompactionModel` | `--set-compaction-model provider:model --json` | `PUT /v1/settings/compaction-model` |
+| `resetCompactionModel` | `--reset-compaction-model --json` | `DELETE /v1/settings/compaction-model` |
 | `checkUpdate` | `--check-update --json` | `GET /v1/update` |
 | `update` | `--update --json` | `POST /v1/update` |
 

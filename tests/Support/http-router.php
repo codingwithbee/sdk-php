@@ -177,6 +177,61 @@ if (preg_match('#^/v1/chats/([^/]+)$#', $path, $matches) === 1) {
     }
 }
 
+if ($method === 'GET' && $path === '/v1/usage') {
+    test_respond(200, $scenario['usage'] ?? [
+        'tokens' => 150,
+        'cost' => 0.01,
+        'input_tokens' => 100,
+        'output_tokens' => 50,
+        'cached_input_tokens' => 2,
+        'models' => ['fake/fake-model'],
+        'days' => [[
+            'date' => '2026-12-18',
+            'tokens' => 150,
+            'cost' => 0.01,
+            'input_tokens' => 100,
+            'output_tokens' => 50,
+            'cached_input_tokens' => 2,
+            'models' => [
+                'fake/fake-model' => [
+                    'tokens' => 150,
+                    'cost' => 0.01,
+                    'input_tokens' => 100,
+                    'output_tokens' => 50,
+                    'cached_input_tokens' => 2,
+                ],
+            ],
+        ]],
+    ]);
+}
+
+if ($method === 'PUT' && $path === '/v1/settings/compaction-model') {
+    $provider = is_array($body) ? (string) ($body['provider'] ?? '') : '';
+    $model = is_array($body) ? (string) ($body['model'] ?? '') : '';
+
+    test_respond(200, $scenario['compaction_model'] ?? [
+        'compaction_provider' => $provider,
+        'compaction_model' => $model,
+    ]);
+}
+
+if ($method === 'DELETE' && $path === '/v1/settings/compaction-model') {
+    test_respond(200, $scenario['compaction_model_reset'] ?? [
+        'compaction_provider' => '',
+        'compaction_model' => '',
+    ]);
+}
+
+if ($method === 'POST' && preg_match('#^/v1/chats/([^/]+)/import$#', $path, $matches) === 1) {
+    $chatId = rawurldecode($matches[1]);
+    test_respond(200, $scenario['import_conversation'] ?? [
+        'chat_id' => $chatId,
+        'format' => is_array($body) ? (string) ($body['format'] ?? 'auto') : 'auto',
+        'imported' => 2,
+        'skipped' => 0,
+    ]);
+}
+
 if ($method === 'POST' && preg_match('#^/v1/chats/([^/]+)/messages$#', $path, $matches) === 1) {
     $chatId = rawurldecode($matches[1]);
 

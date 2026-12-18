@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee;
 
 use CodingWithBee\Bee\Dto\Chat;
+use CodingWithBee\Bee\Dto\CompactionModel;
+use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateResult;
+use CodingWithBee\Bee\Dto\UsageSummary;
 use CodingWithBee\Bee\Dto\VersionInfo;
 use CodingWithBee\Bee\Dto\Workspace;
 use CodingWithBee\Bee\Transport\ApiTransport;
@@ -24,6 +27,9 @@ use CodingWithBee\Bee\Transport\Transport;
  */
 final class Client
 {
+    /** Released Bee PHP SDK version. */
+    public const VERSION = '0.2.0';
+
     private Transport $transport;
 
     public function __construct()
@@ -135,6 +141,29 @@ final class Client
         callable $onEvent,
     ): void {
         $this->transport->streamMessage($chatId, $prompt, $onEvent);
+    }
+
+    public function importConversation(
+        string $chatId,
+        string $content,
+        string $format = 'auto',
+    ): ConversationImportResult {
+        return $this->transport->importConversation($chatId, $content, $format);
+    }
+
+    public function usage(): UsageSummary
+    {
+        return $this->transport->usage();
+    }
+
+    public function setCompactionModel(string $provider, string $model): CompactionModel
+    {
+        return $this->transport->setCompactionModel($provider, $model);
+    }
+
+    public function resetCompactionModel(): CompactionModel
+    {
+        return $this->transport->resetCompactionModel();
     }
 
     public function checkUpdate(): UpdateInfo

@@ -105,6 +105,24 @@ final class Arr
     /**
      * @param array<string, mixed> $data
      */
+    public static function float(array $data, string $key, float $default = 0.0): float
+    {
+        $value = $data[$key] ?? null;
+
+        if (is_float($value) || is_int($value)) {
+            return (float) $value;
+        }
+
+        if (is_string($value) && is_numeric($value)) {
+            return (float) $value;
+        }
+
+        return $default;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function int(array $data, string $key, int $default = 0): int
     {
         $value = $data[$key] ?? null;

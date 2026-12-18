@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee\Transport;
 
 use CodingWithBee\Bee\Dto\Chat;
+use CodingWithBee\Bee\Dto\CompactionModel;
+use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
 use CodingWithBee\Bee\Dto\StreamEvent;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
 use CodingWithBee\Bee\Dto\UpdateResult;
+use CodingWithBee\Bee\Dto\UsageSummary;
 use CodingWithBee\Bee\Dto\VersionInfo;
 use CodingWithBee\Bee\Dto\Workspace;
 use CodingWithBee\Bee\Exception\ApiException;
@@ -264,6 +267,60 @@ final class ApiTransport implements Transport
                 'run_failed',
             );
         }
+    }
+
+    public function importConversation(
+        string $chatId,
+        string $content,
+        string $format = 'auto',
+    ): ConversationImportResult {
+        $chatId = trim($chatId);
+
+        if ($chatId === '') {
+            throw new \InvalidArgumentException('The chat id must not be empty.');
+        }
+
+        $payload = $this->request(
+            'POST',
+            '/chats/' . rawurlencode($chatId) . '/import',
+            [
+                'content_base64' => base64_encode($content),
+                'format' => trim($format) !== '' ? trim($format) : 'auto',
+            ],
+        );
+
+        return ConversationImportResult::fromArray($payload, $chatId);
+    }
+
+    public function usage(): UsageSummary
+    {
+        return UsageSummary::fromArray($this->request('GET', '/usage'));
+    }
+
+    public function setCompactionModel(string $provider, string $model): CompactionModel
+    {
+        $provider = trim($provider);
+        $model = trim($model);
+
+        if ($provider === '' || $model === '') {
+            throw new \InvalidArgumentException(
+                'setCompactionModel() requires a provider and model.',
+            );
+        }
+
+        $payload = $this->request('PUT', '/settings/compaction-model', [
+            'provider' => $provider,
+            'model' => $model,
+        ]);
+
+        return CompactionModel::fromArray($payload, $provider, $model);
+    }
+
+    public function resetCompactionModel(): CompactionModel
+    {
+        return CompactionModel::fromArray(
+            $this->request('DELETE', '/settings/compaction-model'),
+        );
     }
 
     public function checkUpdate(): UpdateInfo
