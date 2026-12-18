@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee\Transport;
 
 use CodingWithBee\Bee\Dto\Chat;
+use CodingWithBee\Bee\Dto\CompactionModel;
+use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
 use CodingWithBee\Bee\Dto\StreamEvent;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
 use CodingWithBee\Bee\Dto\UpdateResult;
+use CodingWithBee\Bee\Dto\UsageSummary;
 use CodingWithBee\Bee\Dto\VersionInfo;
 use CodingWithBee\Bee\Dto\Workspace;
 use CodingWithBee\Bee\Exception\CliException;
@@ -355,6 +358,79 @@ final class CliTransport implements Transport
         } finally {
             $this->cleanupImages($prepared['temporary']);
         }
+    }
+
+    public function importConversation(
+        string $chatId,
+        string $content,
+        string $format = 'auto',
+    ): ConversationImportResult {
+        $chatId = trim($chatId);
+
+        if ($chatId === '') {
+            throw new \InvalidArgumentException('The chat id must not be empty.');
+        }
+
+        $format = trim($format) !== '' ? trim($format) : 'auto';
+        $path = tempnam(sys_get_temp_dir(), 'bee-import-');
+
+        if ($path === false) {
+            throw new \RuntimeException('Could not create a temporary import file.');
+        }
+
+        try {
+            if (file_put_contents($path, $content) === false) {
+                throw new \RuntimeException('Could not write the temporary import file.');
+            }
+
+            $payload = $this->jsonCommand([
+                '--import-conversation',
+                $path,
+                '--chat',
+                $chatId,
+                '--conversation-format',
+                $format,
+                '--json',
+            ], 'import-conversation');
+        } finally {
+            @unlink($path);
+        }
+
+        return ConversationImportResult::fromArray($payload, $chatId);
+    }
+
+    public function usage(): UsageSummary
+    {
+        return UsageSummary::fromArray(
+            $this->jsonCommand(['--usage', '--json'], 'usage'),
+        );
+    }
+
+    public function setCompactionModel(string $provider, string $model): CompactionModel
+    {
+        $provider = trim($provider);
+        $model = trim($model);
+
+        if ($provider === '' || $model === '') {
+            throw new \InvalidArgumentException(
+                'setCompactionModel() requires a provider and model.',
+            );
+        }
+
+        $payload = $this->jsonCommand([
+            '--set-compaction-model',
+            $provider . ':' . $model,
+            '--json',
+        ], 'set-compaction-model');
+
+        return CompactionModel::fromArray($payload, $provider, $model);
+    }
+
+    public function resetCompactionModel(): CompactionModel
+    {
+        return CompactionModel::fromArray(
+            $this->jsonCommand(['--reset-compaction-model', '--json'], 'reset-compaction-model'),
+        );
     }
 
     public function checkUpdate(): UpdateInfo

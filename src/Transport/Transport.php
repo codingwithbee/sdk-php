@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace CodingWithBee\Bee\Transport;
 
 use CodingWithBee\Bee\Dto\Chat;
+use CodingWithBee\Bee\Dto\CompactionModel;
+use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
 use CodingWithBee\Bee\Dto\UpdateResult;
+use CodingWithBee\Bee\Dto\UsageSummary;
 use CodingWithBee\Bee\Dto\VersionInfo;
 use CodingWithBee\Bee\Dto\Workspace;
 
@@ -65,6 +68,18 @@ interface Transport
         callable $onEvent,
         ?MessageOptions $options = null,
     ): void;
+
+    public function importConversation(
+        string $chatId,
+        string $content,
+        string $format = 'auto',
+    ): ConversationImportResult;
+
+    public function usage(): UsageSummary;
+
+    public function setCompactionModel(string $provider, string $model): CompactionModel;
+
+    public function resetCompactionModel(): CompactionModel;
 
     public function checkUpdate(): UpdateInfo;
 
