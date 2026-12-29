@@ -9,6 +9,8 @@ use CodingWithBee\Bee\Dto\CompactionModel;
 use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
+use CodingWithBee\Bee\Dto\Prompt;
+use CodingWithBee\Bee\Dto\PromptSummary;
 use CodingWithBee\Bee\Dto\StreamEvent;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
@@ -323,6 +325,68 @@ final class ApiTransport implements Transport
         );
     }
 
+    public function listPrompts(): array
+    {
+        $payload = $this->request('GET', '/prompts');
+
+        if (!array_key_exists('prompts', $payload)) {
+            throw new ApiException(
+                'The Bee API response does not contain a prompts list.',
+                200,
+                'invalid_response',
+                null,
+                Json::encode($payload),
+            );
+        }
+
+        return array_map(
+            static fn (array $item): PromptSummary => PromptSummary::fromArray($item),
+            Arr::objects($payload, 'prompts'),
+        );
+    }
+
+    public function getPrompt(string $key): Prompt
+    {
+        $key = $this->promptKey($key);
+
+        return Prompt::fromArray(
+            $this->request('GET', '/prompts/' . rawurlencode($key)),
+        );
+    }
+
+    public function createPrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        $key = $this->promptKey($key);
+        $body = ['key' => $key, 'prompt' => $prompt];
+
+        if ($label !== '') {
+            $body['label'] = $label;
+        }
+
+        return Prompt::fromArray($this->request('POST', '/prompts', $body));
+    }
+
+    public function updatePrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        $key = $this->promptKey($key);
+        $body = ['prompt' => $prompt];
+
+        if ($label !== '') {
+            $body['label'] = $label;
+        }
+
+        return Prompt::fromArray(
+            $this->request('PUT', '/prompts/' . rawurlencode($key), $body),
+        );
+    }
+
+    public function deletePrompt(string $key): void
+    {
+        $key = $this->promptKey($key);
+
+        $this->request('DELETE', '/prompts/' . rawurlencode($key));
+    }
+
     public function checkUpdate(): UpdateInfo
     {
         $info = UpdateInfo::fromArray($this->request('GET', '/update'), 'bee-api');
@@ -415,6 +479,15 @@ final class ApiTransport implements Transport
         }
 
         return $payload;
+    }
+
+    private function promptKey(string $key): string
+    {
+        if (trim($key) === '') {
+            throw new \InvalidArgumentException('The prompt key must not be empty.');
+        }
+
+        return $key;
     }
 
     /**

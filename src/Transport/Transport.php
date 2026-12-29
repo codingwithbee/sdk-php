@@ -9,6 +9,8 @@ use CodingWithBee\Bee\Dto\CompactionModel;
 use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
+use CodingWithBee\Bee\Dto\Prompt;
+use CodingWithBee\Bee\Dto\PromptSummary;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
 use CodingWithBee\Bee\Dto\UpdateResult;
@@ -80,6 +82,19 @@ interface Transport
     public function setCompactionModel(string $provider, string $model): CompactionModel;
 
     public function resetCompactionModel(): CompactionModel;
+
+    /**
+     * @return list<PromptSummary>
+     */
+    public function listPrompts(): array;
+
+    public function getPrompt(string $key): Prompt;
+
+    public function createPrompt(string $key, string $prompt, string $label = ''): Prompt;
+
+    public function updatePrompt(string $key, string $prompt, string $label = ''): Prompt;
+
+    public function deletePrompt(string $key): void;
 
     public function checkUpdate(): UpdateInfo;
 

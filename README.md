@@ -100,6 +100,11 @@ Chats are never created implicitly. `createChat()` is the explicit step, and
 | `usage()` | `UsageSummary` | Shared token/cost ledger with input/output totals |
 | `setCompactionModel(string $provider, string $model)` | `CompactionModel` | Dedicated compaction provider/model |
 | `resetCompactionModel()` | `CompactionModel` | Use the active conversation model for compaction |
+| `listPrompts()` | `list<PromptSummary>` | Prompt metadata without prompt bodies |
+| `getPrompt(string $key)` | `Prompt` | Full prompt body; protected prompts are readable |
+| `createPrompt(string $key, string $prompt, string $label = '')` | `Prompt` | Creates a custom prompt (never protected) |
+| `updatePrompt(string $key, string $prompt, string $label = '')` | `Prompt` | Keeps the existing label when `$label` is empty |
+| `deletePrompt(string $key)` | `void` | Rejected for protected and built-in prompts |
 
 ## DTOs
 
@@ -116,6 +121,8 @@ Chats are never created implicitly. `createChat()` is the explicit step, and
 | `UpdateResult` | `updated`, `restartRequired`, `version`, `message` |
 | `ConversationImportResult` | `chatId`, `format`, `imported`, `skipped` |
 | `CompactionModel` | `provider`, `model` |
+| `PromptSummary` | `key`, `label`, `isProtected`, `builtin`, `updatedAt` |
+| `Prompt` | `key`, `label`, `prompt`, `isProtected`, `builtin`, `updatedAt` |
 | `UsageModel` | `tokens`, `cost`, `inputTokens`, `outputTokens`, `cachedInputTokens` |
 | `UsageDay` | `date`, totals, `models` (`array<string, UsageModel>`) |
 | `UsageSummary` | `tokens`, `cost`, `inputTokens`, `outputTokens`, `cachedInputTokens`, `models`, `days` |
@@ -169,6 +176,41 @@ $bee->streamMessage($chatId, 'Write a haiku', function (StreamEvent $event): voi
 does not model them explicitly. Errors in the stream are delivered to the
 callback and then raised (`CliException`/`ApiException`); a stream without a
 terminal `done` event is rejected.
+
+## Prompts
+
+```php
+$prompts = $bee->listPrompts();           // PromptSummary values, no bodies
+
+foreach ($prompts as $summary) {
+    echo $summary->key, ' ', $summary->label, PHP_EOL;
+}
+
+$created = $bee->createPrompt('reviewer', 'Review every change.', 'Reviewer');
+$updated = $bee->updatePrompt('reviewer', 'Review only risky changes.');
+$full = $bee->getPrompt('reviewer');
+$bee->deletePrompt('reviewer');
+```
+
+Prompt keys are case-sensitive identifiers (1-50 letters, digits, `-` or `_`,
+starting with a letter or digit, no spaces). Invalid keys are rejected by the
+backend on create, update, get and delete. `listPrompts()` returns summaries
+without prompt bodies; `getPrompt()`, `createPrompt()` and `updatePrompt()`
+return the full `Prompt` (including `$prompt->prompt`), and `deletePrompt()`
+returns no value. Creating a prompt never creates a protected prompt.
+
+`Prompt::$isProtected` and `PromptSummary::$isProtected` are returned on every
+prompt. **Protected prompts are read-only outside the GUI:** they can be read
+through the CLI, API and SDK, but create, update and delete requests for them
+are rejected. The SDK surfaces those rejections as a normal `ApiException`
+(HTTP 403) or `CliException`; it never silently ignores them. Built-in prompts
+cannot be deleted, and missing prompts are errors rather than implicit creates.
+
+When `$label` is empty, the SDK omits `label` from the API body and
+`--prompt-label` from the CLI invocation, so an update keeps the existing label
+and protection flag. API `createPrompt()` expects HTTP 201 with a `Prompt` body
+and `deletePrompt()` expects HTTP 204 with no body; CLI delete returns
+`{"type":"prompt_deleted","key":"..."}`.
 
 ## Updates
 
@@ -267,6 +309,11 @@ expires.
 | `usage` | `--usage --json` | `GET /v1/usage` |
 | `setCompactionModel` | `--set-compaction-model provider:model --json` | `PUT /v1/settings/compaction-model` |
 | `resetCompactionModel` | `--reset-compaction-model --json` | `DELETE /v1/settings/compaction-model` |
+| `listPrompts` | `--list-prompts --json` | `GET /v1/prompts` |
+| `getPrompt` | `--get-prompt <key> --json` | `GET /v1/prompts/{key}` |
+| `createPrompt` | `--create-prompt <key> --prompt-text <prompt> [--prompt-label <label>] --json` | `POST /v1/prompts` `{key, prompt, label?}` |
+| `updatePrompt` | `--update-prompt <key> --prompt-text <prompt> [--prompt-label <label>] --json` | `PUT /v1/prompts/{key}` `{prompt, label?}` |
+| `deletePrompt` | `--delete-prompt <key> --json` | `DELETE /v1/prompts/{key}` |
 | `checkUpdate` | `--check-update --json` | `GET /v1/update` |
 | `update` | `--update --json` | `POST /v1/update` |
 

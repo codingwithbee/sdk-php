@@ -222,6 +222,79 @@ if ($method === 'DELETE' && $path === '/v1/settings/compaction-model') {
     ]);
 }
 
+if ($method === 'GET' && $path === '/v1/prompts') {
+    test_respond(200, $scenario['list_prompts'] ?? [
+        'prompts' => [
+            [
+                'key' => 'system',
+                'label' => 'System prompt',
+                'is_protected' => true,
+                'builtin' => true,
+                'updated_at' => '2026-12-18T00:00:00.000Z',
+            ],
+            [
+                'key' => 'reviewer',
+                'label' => 'Reviewer',
+                'is_protected' => false,
+                'builtin' => false,
+                'updated_at' => '2026-12-18T00:00:00.000Z',
+            ],
+        ],
+    ]);
+}
+
+if ($method === 'POST' && $path === '/v1/prompts') {
+    $key = is_array($body) ? (string) ($body['key'] ?? '') : '';
+    $promptText = is_array($body) ? (string) ($body['prompt'] ?? '') : '';
+    $label = is_array($body) && array_key_exists('label', $body)
+        ? (string) $body['label']
+        : '';
+
+    test_respond(201, $scenario['create_prompt'] ?? [
+        'key' => $key,
+        'label' => $label,
+        'prompt' => $promptText,
+        'is_protected' => false,
+        'builtin' => false,
+        'updated_at' => '2026-12-18T00:00:00.000Z',
+    ]);
+}
+
+if (preg_match('#^/v1/prompts/([^/]+)$#', $path, $matches) === 1) {
+    $key = rawurldecode($matches[1]);
+
+    if ($method === 'GET') {
+        test_respond(200, $scenario['get_prompt'] ?? [
+            'key' => $key,
+            'label' => 'Prompt ' . $key,
+            'prompt' => 'Body of ' . $key,
+            'is_protected' => false,
+            'builtin' => false,
+            'updated_at' => '2026-12-18T00:00:00.000Z',
+        ]);
+    }
+
+    if ($method === 'PUT') {
+        $promptText = is_array($body) ? (string) ($body['prompt'] ?? '') : '';
+        $label = is_array($body) && array_key_exists('label', $body)
+            ? (string) $body['label']
+            : '';
+
+        test_respond(200, $scenario['update_prompt'] ?? [
+            'key' => $key,
+            'label' => $label,
+            'prompt' => $promptText,
+            'is_protected' => false,
+            'builtin' => false,
+            'updated_at' => '2026-12-18T00:00:00.000Z',
+        ]);
+    }
+
+    if ($method === 'DELETE') {
+        test_respond(204, null);
+    }
+}
+
 if ($method === 'POST' && preg_match('#^/v1/chats/([^/]+)/import$#', $path, $matches) === 1) {
     $chatId = rawurldecode($matches[1]);
     test_respond(200, $scenario['import_conversation'] ?? [
