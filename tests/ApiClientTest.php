@@ -375,4 +375,139 @@ final class ApiClientTest extends ApiTestCase
             self::assertSame('update_failed', $exception->errorCode());
         }
     }
+
+    public function testListPromptsParsesSummaries(): void
+    {
+        $prompts = $this->client->listPrompts();
+        $request = TestServer::lastRequest();
+
+        self::assertSame('GET', $request['method']);
+        self::assertSame('/v1/prompts', $request['path']);
+        self::assertCount(2, $prompts);
+        self::assertSame('system', $prompts[0]->key);
+        self::assertSame('System prompt', $prompts[0]->label);
+        self::assertTrue($prompts[0]->isProtected);
+        self::assertTrue($prompts[0]->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $prompts[0]->updatedAt);
+        self::assertSame('reviewer', $prompts[1]->key);
+        self::assertSame('Reviewer', $prompts[1]->label);
+        self::assertFalse($prompts[1]->isProtected);
+        self::assertFalse($prompts[1]->builtin);
+    }
+
+    public function testGetPromptEncodesKeyAndReturnsFullProtectedPrompt(): void
+    {
+        TestServer::scenario([
+            'get_prompt' => [
+                'key' => 'my key',
+                'label' => 'Custom',
+                'prompt' => 'Review every change.',
+                'is_protected' => true,
+                'builtin' => true,
+                'updated_at' => '2026-12-18T00:00:00.000Z',
+            ],
+        ]);
+
+        $prompt = $this->client->getPrompt('my key');
+        $request = TestServer::lastRequest();
+
+        self::assertSame('GET', $request['method']);
+        self::assertSame('/v1/prompts/my%20key', $request['path']);
+        self::assertSame('my key', $prompt->key);
+        self::assertSame('Custom', $prompt->label);
+        self::assertSame('Review every change.', $prompt->prompt);
+        self::assertTrue($prompt->isProtected);
+        self::assertTrue($prompt->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $prompt->updatedAt);
+    }
+
+    public function testCreatePromptPostsKeyPromptAndLabelAndAccepts201Response(): void
+    {
+        $prompt = $this->client->createPrompt('reviewer', 'Review every change.', 'Reviewer');
+        $request = TestServer::lastRequest();
+
+        self::assertSame('POST', $request['method']);
+        self::assertSame('/v1/prompts', $request['path']);
+        self::assertSame([
+            'key' => 'reviewer',
+            'prompt' => 'Review every change.',
+            'label' => 'Reviewer',
+        ], $request['body']);
+        self::assertSame('reviewer', $prompt->key);
+        self::assertSame('Reviewer', $prompt->label);
+        self::assertSame('Review every change.', $prompt->prompt);
+        self::assertFalse($prompt->isProtected);
+        self::assertFalse($prompt->builtin);
+    }
+
+    public function testCreatePromptOmitsEmptyLabel(): void
+    {
+        $this->client->createPrompt('reviewer', 'Review every change.');
+        $body = TestServer::lastRequest()['body'];
+
+        self::assertSame([
+            'key' => 'reviewer',
+            'prompt' => 'Review every change.',
+        ], $body);
+        self::assertArrayNotHasKey('label', $body);
+    }
+
+    public function testUpdatePromptPutsPromptAndLabelWithEncodedKey(): void
+    {
+        $prompt = $this->client->updatePrompt('my key', 'Updated body.', 'Updated label');
+        $request = TestServer::lastRequest();
+
+        self::assertSame('PUT', $request['method']);
+        self::assertSame('/v1/prompts/my%20key', $request['path']);
+        self::assertSame([
+            'prompt' => 'Updated body.',
+            'label' => 'Updated label',
+        ], $request['body']);
+        self::assertSame('my key', $prompt->key);
+        self::assertSame('Updated label', $prompt->label);
+        self::assertSame('Updated body.', $prompt->prompt);
+    }
+
+    public function testUpdatePromptOmitsEmptyLabel(): void
+    {
+        $this->client->updatePrompt('reviewer', 'Updated body.');
+        $body = TestServer::lastRequest()['body'];
+
+        self::assertSame(['prompt' => 'Updated body.'], $body);
+        self::assertArrayNotHasKey('label', $body);
+    }
+
+    public function testDeletePromptUsesEncodedKeyAndHandles204Response(): void
+    {
+        $this->client->deletePrompt('my key');
+
+        $request = TestServer::lastRequest();
+        self::assertSame('DELETE', $request['method']);
+        self::assertSame('/v1/prompts/my%20key', $request['path']);
+        self::assertCount(1, TestServer::requests());
+    }
+
+    public function testProtectedPromptWriteFailureIsAnApiException(): void
+    {
+        TestServer::scenario([
+            'overrides' => [
+                'PUT /v1/prompts/system' => [
+                    'status' => 403,
+                    'body' => [
+                        'code' => 'prompt_protected',
+                        'message' => 'Protected prompts are read-only.',
+                    ],
+                ],
+            ],
+        ]);
+
+        try {
+            $this->client->updatePrompt('system', 'Hacked.');
+            self::fail('Expected an ApiException.');
+        } catch (ApiException $exception) {
+            self::assertSame(403, $exception->status());
+            self::assertSame('prompt_protected', $exception->errorCode());
+            self::assertSame('Protected prompts are read-only.', $exception->getMessage());
+        }
+    }
 }
