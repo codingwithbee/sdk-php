@@ -9,6 +9,8 @@ use CodingWithBee\Bee\Dto\CompactionModel;
 use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
+use CodingWithBee\Bee\Dto\Prompt;
+use CodingWithBee\Bee\Dto\PromptSummary;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateResult;
 use CodingWithBee\Bee\Dto\UsageSummary;
@@ -28,7 +30,7 @@ use CodingWithBee\Bee\Transport\Transport;
 final class Client
 {
     /** Released Bee PHP SDK version. */
-    public const VERSION = '0.2.0';
+    public const VERSION = '0.3.0';
 
     private Transport $transport;
 
@@ -164,6 +166,34 @@ final class Client
     public function resetCompactionModel(): CompactionModel
     {
         return $this->transport->resetCompactionModel();
+    }
+
+    /**
+     * @return list<PromptSummary>
+     */
+    public function listPrompts(): array
+    {
+        return $this->transport->listPrompts();
+    }
+
+    public function getPrompt(string $key): Prompt
+    {
+        return $this->transport->getPrompt($key);
+    }
+
+    public function createPrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        return $this->transport->createPrompt($key, $prompt, $label);
+    }
+
+    public function updatePrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        return $this->transport->updatePrompt($key, $prompt, $label);
+    }
+
+    public function deletePrompt(string $key): void
+    {
+        $this->transport->deletePrompt($key);
     }
 
     public function checkUpdate(): UpdateInfo

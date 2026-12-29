@@ -47,4 +47,9 @@ final class ClientTest extends TestCase
 
         (new Client())->useApi('ftp://127.0.0.1:8787');
     }
+
+    public function testSdkVersionMatchesPackageMetadata(): void
+    {
+        self::assertSame('0.3.0', Client::VERSION);
+    }
 }

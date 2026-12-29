@@ -7,6 +7,8 @@ namespace CodingWithBee\Bee\Tests;
 use CodingWithBee\Bee\Dto\Chat;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
+use CodingWithBee\Bee\Dto\Prompt;
+use CodingWithBee\Bee\Dto\PromptSummary;
 use CodingWithBee\Bee\Dto\StreamEvent;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
@@ -306,6 +308,55 @@ final class DtoTest extends TestCase
         self::assertTrue($result->restartRequired);
         self::assertSame('0.6.0', $result->version);
         self::assertSame('Restart Bee.', $result->message);
+    }
+
+    public function testPromptSummaryParsesMetadata(): void
+    {
+        $summary = PromptSummary::fromArray([
+            'key' => 'system',
+            'label' => 'System prompt',
+            'is_protected' => true,
+            'builtin' => true,
+            'updated_at' => '2026-12-18T00:00:00.000Z',
+        ]);
+
+        self::assertSame('system', $summary->key);
+        self::assertSame('System prompt', $summary->label);
+        self::assertTrue($summary->isProtected);
+        self::assertTrue($summary->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $summary->updatedAt);
+    }
+
+    public function testPromptParsesBodyAndFlags(): void
+    {
+        $prompt = Prompt::fromArray([
+            'key' => 'reviewer',
+            'label' => 'Reviewer',
+            'prompt' => 'Review every change.',
+            'is_protected' => false,
+            'builtin' => false,
+            'updated_at' => '2026-12-18T00:00:00.000Z',
+        ]);
+
+        self::assertSame('reviewer', $prompt->key);
+        self::assertSame('Reviewer', $prompt->label);
+        self::assertSame('Review every change.', $prompt->prompt);
+        self::assertFalse($prompt->isProtected);
+        self::assertFalse($prompt->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $prompt->updatedAt);
+    }
+
+    public function testPromptDefaultsMissingOptionalMetadata(): void
+    {
+        $prompt = Prompt::fromArray([
+            'key' => 'reviewer',
+            'prompt' => 'Review every change.',
+        ]);
+
+        self::assertSame('', $prompt->label);
+        self::assertFalse($prompt->isProtected);
+        self::assertFalse($prompt->builtin);
+        self::assertSame('', $prompt->updatedAt);
     }
 
     public function testApiExceptionParsesFlatErrorEnvelope(): void

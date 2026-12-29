@@ -9,6 +9,8 @@ use CodingWithBee\Bee\Dto\CompactionModel;
 use CodingWithBee\Bee\Dto\ConversationImportResult;
 use CodingWithBee\Bee\Dto\MessageOptions;
 use CodingWithBee\Bee\Dto\MessageResult;
+use CodingWithBee\Bee\Dto\Prompt;
+use CodingWithBee\Bee\Dto\PromptSummary;
 use CodingWithBee\Bee\Dto\StreamEvent;
 use CodingWithBee\Bee\Dto\UpdateInfo;
 use CodingWithBee\Bee\Dto\UpdateProgress;
@@ -433,6 +435,63 @@ final class CliTransport implements Transport
         );
     }
 
+    public function listPrompts(): array
+    {
+        $payload = $this->jsonCommand(['--list-prompts', '--json'], 'list-prompts');
+        $items = $this->listPayload($payload, 'prompts', 'list-prompts');
+
+        return array_map(
+            static fn (array $item): PromptSummary => PromptSummary::fromArray($item),
+            $items,
+        );
+    }
+
+    public function getPrompt(string $key): Prompt
+    {
+        $key = $this->promptKey($key);
+
+        return Prompt::fromArray(
+            $this->jsonCommand(['--get-prompt', $key, '--json'], 'get-prompt'),
+        );
+    }
+
+    public function createPrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        $key = $this->promptKey($key);
+        $args = ['--create-prompt', $key, '--prompt-text', $prompt];
+
+        if ($label !== '') {
+            $args[] = '--prompt-label';
+            $args[] = $label;
+        }
+
+        $args[] = '--json';
+
+        return Prompt::fromArray($this->jsonCommand($args, 'create-prompt'));
+    }
+
+    public function updatePrompt(string $key, string $prompt, string $label = ''): Prompt
+    {
+        $key = $this->promptKey($key);
+        $args = ['--update-prompt', $key, '--prompt-text', $prompt];
+
+        if ($label !== '') {
+            $args[] = '--prompt-label';
+            $args[] = $label;
+        }
+
+        $args[] = '--json';
+
+        return Prompt::fromArray($this->jsonCommand($args, 'update-prompt'));
+    }
+
+    public function deletePrompt(string $key): void
+    {
+        $key = $this->promptKey($key);
+
+        $this->jsonCommand(['--delete-prompt', $key, '--json'], 'delete-prompt');
+    }
+
     public function checkUpdate(): UpdateInfo
     {
         $payload = $this->jsonCommand(['--check-update', '--json'], 'check-update');
@@ -572,6 +631,15 @@ final class CliTransport implements Transport
     private function commandLine(array $args): array
     {
         return [$this->command, ...$args];
+    }
+
+    private function promptKey(string $key): string
+    {
+        if (trim($key) === '') {
+            throw new \InvalidArgumentException('The prompt key must not be empty.');
+        }
+
+        return $key;
     }
 
     /**

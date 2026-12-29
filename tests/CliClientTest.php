@@ -611,6 +611,211 @@ final class CliClientTest extends CliTestCase
         }
     }
 
+    public function testListPromptsParsesCliShape(): void
+    {
+        FakeCli::scenario([
+            'list-prompts' => [
+                'stdout' => json_encode([
+                    'type' => 'prompts',
+                    'prompts' => [
+                        [
+                            'key' => 'system',
+                            'label' => 'System prompt',
+                            'is_protected' => true,
+                            'builtin' => true,
+                            'updated_at' => '2026-12-18T00:00:00.000Z',
+                        ],
+                        [
+                            'key' => 'reviewer',
+                            'label' => 'Reviewer',
+                            'is_protected' => false,
+                            'builtin' => false,
+                            'updated_at' => '2026-12-18T00:00:00.000Z',
+                        ],
+                    ],
+                ], JSON_THROW_ON_ERROR),
+            ],
+        ]);
+
+        $prompts = $this->client->listPrompts();
+
+        self::assertCount(2, $prompts);
+        self::assertSame('system', $prompts[0]->key);
+        self::assertSame('System prompt', $prompts[0]->label);
+        self::assertTrue($prompts[0]->isProtected);
+        self::assertTrue($prompts[0]->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $prompts[0]->updatedAt);
+        self::assertSame('reviewer', $prompts[1]->key);
+        self::assertFalse($prompts[1]->isProtected);
+        self::assertFalse($prompts[1]->builtin);
+        self::assertSame(['--list-prompts', '--json'], FakeCli::lastArgs());
+    }
+
+    public function testGetPromptParsesCliShape(): void
+    {
+        FakeCli::scenario([
+            'get-prompt' => [
+                'stdout' => json_encode([
+                    'type' => 'prompt',
+                    'key' => 'system',
+                    'label' => 'System prompt',
+                    'prompt' => 'You are Bee.',
+                    'is_protected' => true,
+                    'builtin' => true,
+                    'updated_at' => '2026-12-18T00:00:00.000Z',
+                ], JSON_THROW_ON_ERROR),
+            ],
+        ]);
+
+        $prompt = $this->client->getPrompt('system');
+
+        self::assertSame('system', $prompt->key);
+        self::assertSame('System prompt', $prompt->label);
+        self::assertSame('You are Bee.', $prompt->prompt);
+        self::assertTrue($prompt->isProtected);
+        self::assertTrue($prompt->builtin);
+        self::assertSame('2026-12-18T00:00:00.000Z', $prompt->updatedAt);
+        self::assertSame(['--get-prompt', 'system', '--json'], FakeCli::lastArgs());
+    }
+
+    public function testCreatePromptPassesPromptTextAndLabel(): void
+    {
+        FakeCli::scenario([
+            'create-prompt' => [
+                'stdout' => json_encode([
+                    'type' => 'prompt',
+                    'key' => 'reviewer',
+                    'label' => 'Reviewer',
+                    'prompt' => 'Review every change.',
+                    'is_protected' => false,
+                    'builtin' => false,
+                    'updated_at' => '2026-12-18T00:00:00.000Z',
+                ], JSON_THROW_ON_ERROR),
+            ],
+        ]);
+
+        $prompt = $this->client->createPrompt('reviewer', 'Review every change.', 'Reviewer');
+
+        self::assertSame('reviewer', $prompt->key);
+        self::assertSame('Reviewer', $prompt->label);
+        self::assertSame('Review every change.', $prompt->prompt);
+        self::assertFalse($prompt->isProtected);
+        self::assertFalse($prompt->builtin);
+        self::assertSame([
+            '--create-prompt',
+            'reviewer',
+            '--prompt-text',
+            'Review every change.',
+            '--prompt-label',
+            'Reviewer',
+            '--json',
+        ], FakeCli::lastArgs());
+    }
+
+    public function testCreatePromptOmitsEmptyLabel(): void
+    {
+        FakeCli::scenario([
+            'create-prompt' => [
+                'stdout' => '{"type":"prompt","key":"reviewer","label":"","prompt":"Review every change.","is_protected":false,"builtin":false,"updated_at":"2026-12-18T00:00:00.000Z"}',
+            ],
+        ]);
+
+        $this->client->createPrompt('reviewer', 'Review every change.');
+
+        self::assertSame([
+            '--create-prompt',
+            'reviewer',
+            '--prompt-text',
+            'Review every change.',
+            '--json',
+        ], FakeCli::lastArgs());
+    }
+
+    public function testUpdatePromptPassesPromptTextAndLabel(): void
+    {
+        FakeCli::scenario([
+            'update-prompt' => [
+                'stdout' => json_encode([
+                    'type' => 'prompt',
+                    'key' => 'reviewer',
+                    'label' => 'Updated label',
+                    'prompt' => 'Updated body.',
+                    'is_protected' => false,
+                    'builtin' => false,
+                    'updated_at' => '2026-12-18T00:00:00.000Z',
+                ], JSON_THROW_ON_ERROR),
+            ],
+        ]);
+
+        $prompt = $this->client->updatePrompt('reviewer', 'Updated body.', 'Updated label');
+
+        self::assertSame('reviewer', $prompt->key);
+        self::assertSame('Updated label', $prompt->label);
+        self::assertSame('Updated body.', $prompt->prompt);
+        self::assertSame([
+            '--update-prompt',
+            'reviewer',
+            '--prompt-text',
+            'Updated body.',
+            '--prompt-label',
+            'Updated label',
+            '--json',
+        ], FakeCli::lastArgs());
+    }
+
+    public function testUpdatePromptOmitsEmptyLabel(): void
+    {
+        FakeCli::scenario([
+            'update-prompt' => [
+                'stdout' => '{"type":"prompt","key":"reviewer","label":"","prompt":"Updated body.","is_protected":false,"builtin":false,"updated_at":"2026-12-18T00:00:00.000Z"}',
+            ],
+        ]);
+
+        $this->client->updatePrompt('reviewer', 'Updated body.');
+
+        self::assertSame([
+            '--update-prompt',
+            'reviewer',
+            '--prompt-text',
+            'Updated body.',
+            '--json',
+        ], FakeCli::lastArgs());
+    }
+
+    public function testDeletePromptPassesKey(): void
+    {
+        FakeCli::scenario([
+            'delete-prompt' => [
+                'stdout' => '{"type":"prompt_deleted","key":"reviewer"}',
+            ],
+        ]);
+
+        $this->client->deletePrompt('reviewer');
+
+        self::assertSame(['--delete-prompt', 'reviewer', '--json'], FakeCli::lastArgs());
+    }
+
+    public function testProtectedPromptWriteFailureIsACliException(): void
+    {
+        FakeCli::scenario([
+            'update-prompt' => [
+                'stdout' => '{"type":"error","code":"prompt_protected","message":"Protected prompts are read-only."}',
+                'exit' => 1,
+            ],
+        ]);
+
+        try {
+            $this->client->updatePrompt('system', 'Hacked.');
+            self::fail('Expected a CliException.');
+        } catch (CliException $exception) {
+            self::assertSame(1, $exception->status());
+            self::assertSame(1, $exception->exitCode());
+            self::assertSame('prompt_protected', $exception->errorCode());
+            self::assertSame('Protected prompts are read-only.', $exception->getMessage());
+            self::assertContains('--update-prompt', $exception->command);
+        }
+    }
+
     /**
      * @param array<string, mixed> $fields
      */
